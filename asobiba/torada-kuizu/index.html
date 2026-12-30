@@ -279,10 +279,10 @@
       </div>
       <div class="howto">
         <b>あそびかた</b><br>
-        ・ぜんぶで <b>16問</b>、1問ずつ出るよ<br>
+        ・16問の中から ランダムに <b>5問</b> 出るよ<br>
         ・4つの中から 1つ えらんでタップ！<br>
         ・その場で せいかい・ふせいかい が分かるよ<br>
-        ・さいごに 16点満点のスコアが出るよ
+        ・さいごに 5点満点のスコアが出るよ
       </div>
       <button class="btn btn-primary" id="btn-start" type="button">クイズをはじめる</button>
     </div>
@@ -292,7 +292,7 @@
   <section class="screen" id="screen-quiz" aria-live="polite">
     <div class="card">
       <div class="quiz-head">
-        <span class="q-count" id="q-count">だい 1 もん ／ 16</span>
+        <span class="q-count" id="q-count">だい 1 もん ／ 5</span>
         <span class="q-score" id="q-score">せいかい 0</span>
       </div>
       <div class="progress"><div class="progress-fill" id="progress-fill"></div></div>
@@ -312,7 +312,7 @@
     <div class="card">
       <div class="result-head">
         <div class="score-ring">
-          <div class="score-num"><span id="score-num">0</span><small> / 10</small></div>
+          <div class="score-num"><span id="score-num">0</span><small> / 5</small></div>
           <div class="score-label">てん</div>
         </div>
         <p class="result-msg" id="result-msg"></p>
@@ -406,7 +406,7 @@ function showScreen(name){
 }
 
 function startQuiz(){
-  state.order = QUESTIONS.map(function(item){
+  state.order = shuffle(QUESTIONS).slice(0, 5).map(function(item){
     var idx = item.choices.map(function(_, i){ return i; });
     return { item: item, shuffled: shuffle(idx) };
   });
@@ -423,14 +423,14 @@ function renderQuestion(){
   var item = entry.item;
   var n = state.current + 1;
 
-  el.qCount.textContent = 'だい ' + n + ' もん ／ ' + QUESTIONS.length;
+  el.qCount.textContent = 'だい ' + n + ' もん ／ ' + state.order.length;
   el.qScore.textContent = 'せいかい ' + state.score;
-  el.fill.style.width = ((state.current) / QUESTIONS.length * 100) + '%';
+  el.fill.style.width = ((state.current) / state.order.length * 100) + '%';
   el.tag.textContent = item.tag;
   el.qText.textContent = item.q;
 
   el.dots.innerHTML = '';
-  for (var i = 0; i < QUESTIONS.length; i++){
+  for (var i = 0; i < state.order.length; i++){
     var d = document.createElement('span');
     d.className = 'dot' + (i < state.current ? ' done' : (i === state.current ? ' now' : ''));
     el.dots.appendChild(d);
@@ -487,7 +487,7 @@ function onAnswer(btn, origIdx){
   });
 
   el.qScore.textContent = 'せいかい ' + state.score;
-  el.fill.style.width = ((state.current + 1) / QUESTIONS.length * 100) + '%';
+  el.fill.style.width = ((state.current + 1) / state.order.length * 100) + '%';
   var dots = el.dots.querySelectorAll('.dot');
   if (dots[state.current]){ dots[state.current].classList.remove('now'); dots[state.current].classList.add('done'); }
 
@@ -501,13 +501,13 @@ function onAnswer(btn, origIdx){
   el.feedback.appendChild(title);
   el.feedback.appendChild(body);
 
-  el.btnNext.textContent = (state.current === QUESTIONS.length - 1) ? 'けっかを見る' : 'つぎへ';
+  el.btnNext.textContent = (state.current === state.order.length - 1) ? 'けっかを見る' : 'つぎへ';
   el.nextArea.classList.add('show');
   el.btnNext.focus({ preventScroll: false });
 }
 
 function nextQuestion(){
-  if (state.current < QUESTIONS.length - 1){
+  if (state.current < state.order.length - 1){
     state.current++;
     renderQuestion();
   } else {
@@ -516,9 +516,9 @@ function nextQuestion(){
 }
 
 function resultMessage(score){
-  if (score === QUESTIONS.length) return { msg:'🎉 満点！ とら達マスターだね！', sub:'ぜんぶ せいかい！ とら達のことも、スライドパズルのことも、ばっちり分かっているね。すごい！' };
-  if (score >= 12) return { msg:'すごい！ あと少しで満点だね！', sub:'とら達のことを よく知っているね。まちがえた所を こたえあわせで見てみよう。' };
-  if (score >= 8) return { msg:'よくがんばったね！', sub:'半分以上 せいかい！ こたえあわせを見て、もういちど挑戦すると満点に近づけるよ。' };
+  if (score === state.order.length) return { msg:'🎉 満点！ とら達マスターだね！', sub:'ぜんぶ せいかい！ とら達のことも、スライドパズルのことも、ばっちり分かっているね。すごい！' };
+  if (score >= 4) return { msg:'すごい！ あと少しで満点だね！', sub:'とら達のことを よく知っているね。まちがえた所を こたえあわせで見てみよう。' };
+  if (score >= 3) return { msg:'よくがんばったね！', sub:'半分以上 せいかい！ こたえあわせを見て、もういちど挑戦すると満点に近づけるよ。' };
   if (score >= 1) return { msg:'おつかれさま！', sub:'とら達のことを これから覚えていこう。こたえあわせを見て、もういちど遊んでみてね。' };
   return { msg:'おつかれさま！', sub:'大丈夫、はじめはみんな そんなもの。こたえあわせを見て、もういちど挑戦してみよう！' };
 }
@@ -573,7 +573,7 @@ function showResult(){
     el.reviewList.appendChild(row);
   });
 
-  if (state.score >= 8) launchConfetti();
+  if (state.score >= 4) launchConfetti();
 }
 
 document.getElementById('btn-start').addEventListener('click', startQuiz);
