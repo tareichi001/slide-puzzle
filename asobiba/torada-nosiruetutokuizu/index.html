@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>とら達のシルエットクイズ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #fff6e8;
+        --bg-soft: #ffeeda;
+        --card: #fffdf8;
+        --ink: #4a3421;
+        --ink-soft: #8a6a4d;
+        --accent: #f08a1d;
+        --accent-deep: #d96f04;
+        --accent-soft: #ffe3bd;
+        --good: #3d9e4f;
+        --good-soft: #dff3e0;
+        --bad: #d9534a;
+        --bad-soft: #fbe3e1;
+        --line: #f0d9ba;
+        --shadow: 0 6px 18px rgba(160, 100, 30, 0.16);
+        --stage: radial-gradient(circle at 50% 42%, #fff3da 0%, #ffe7c2 62%, #ffdfae 100%);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #2b2018;
+          --bg-soft: #3a2b1f;
+          --card: #3d2f22;
+          --ink: #f7e8d5;
+          --ink-soft: #cdb096;
+          --accent: #f5a13c;
+          --accent-deep: #f08a1d;
+          --accent-soft: #57402a;
+          --good: #7cc98a;
+          --good-soft: #33472f;
+          --bad: #ef8a83;
+          --bad-soft: #55302d;
+          --line: #5d4630;
+          --shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+          --stage: radial-gradient(circle at 50% 42%, #4a3826 0%, #3d2d1e 62%, #332619 100%);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .wrap {
+        max-width: 480px;
+        margin: 0 auto;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        gap: 8px;
+      }
+
+      /* すすみ具合 */
+      .status {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .status .q {
+        font-size: 1.05rem;
+        font-weight: 800;
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        padding: 6px 14px;
+        box-shadow: var(--shadow);
+        white-space: nowrap;
+      }
+      .status .score {
+        font-size: 1.05rem;
+        font-weight: 800;
+        background: var(--accent-soft);
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        padding: 6px 14px;
+        white-space: nowrap;
+      }
+      .bar {
+        height: 10px;
+        border-radius: 999px;
+        background: var(--bg-soft);
+        border: 2px solid var(--line);
+        overflow: hidden;
+      }
+      .bar > div {
+        height: 100%;
+        width: 0%;
+        background: var(--accent);
+        border-radius: 999px;
+        transition: width 0.4s ease;
+      }
+
+      h1.question {
+        margin: 2px 0 0;
+        text-align: center;
+        font-size: clamp(1.35rem, 6vw, 1.7rem);
+        font-weight: 800;
+        letter-spacing: 0.02em;
+      }
+
+      /* シルエットの舞台 */
+      .stage {
+        flex: 1 1 auto;
+        min-height: 0;
+        background: var(--stage);
+        border: 2px solid var(--line);
+        border-radius: 28px;
+        box-shadow: var(--shadow);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        position: relative;
+        overflow: hidden;
+      }
+      .stage img {
+        max-height: 100%;
+        min-height: 0;
+        max-width: 88%;
+        height: auto;
+        width: auto;
+        object-fit: contain;
+        filter: brightness(0) drop-shadow(0 10px 10px rgba(90, 55, 10, 0.25));
+        transition: filter 0.55s ease;
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+      .stage img.revealed {
+        filter: drop-shadow(0 10px 10px rgba(90, 55, 10, 0.25));
+      }
+      .stage img.pop { animation: pop 0.5s ease; }
+      @keyframes pop {
+        0% { transform: scale(0.92); }
+        55% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+      }
+
+      /* けっかメッセージ（高さを固定して画面が動かないように） */
+      .feedback {
+        min-height: 3.05em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-size: clamp(1.15rem, 5.4vw, 1.4rem);
+        font-weight: 800;
+        line-height: 1.35;
+        padding: 2px 6px;
+      }
+      .feedback.good { color: var(--good); }
+      .feedback.bad { color: var(--bad); }
+      .feedback .sub {
+        display: block;
+        font-size: 0.72em;
+        color: var(--ink-soft);
+        font-weight: 700;
+      }
+
+      /* こたえボタン */
+      .choices {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 10px;
+      }
+      .choice {
+        grid-column: span 2;
+        min-height: 56px;
+        font: inherit;
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: var(--ink);
+        background: var(--card);
+        border: 3px solid var(--line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        cursor: pointer;
+        padding: 8px 4px;
+        transition: transform 0.1s ease, background 0.2s ease, border-color 0.2s ease;
+      }
+      .choice:nth-child(4) { grid-column: 2 / span 2; }
+      .choice:nth-child(5) { grid-column: 4 / span 2; }
+      .choice:active:not(:disabled) { transform: scale(0.96); }
+      .choice:disabled { cursor: default; opacity: 0.75; }
+      .choice.correct {
+        background: var(--good-soft);
+        border-color: var(--good);
+        color: var(--good);
+        opacity: 1;
+      }
+      .choice.wrong {
+        background: var(--bad-soft);
+        border-color: var(--bad);
+        color: var(--bad);
+        opacity: 1;
+      }
+
+      /* つぎへボタン */
+      .next-row { min-height: 58px; }
+      .next-btn {
+        width: 100%;
+        min-height: 58px;
+        font: inherit;
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: var(--ink-soft);
+        background: var(--accent-soft);
+        border: 3px solid var(--line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        cursor: pointer;
+        padding: 10px;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+      .next-btn.ready {
+        color: #fff;
+        background: var(--accent);
+        border-color: var(--accent);
+        animation: rise 0.3s ease;
+      }
+      .next-btn.ready:active { background: var(--accent-deep); transform: scale(0.98); }
+      @keyframes rise {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      /* けっか画面 */
+      .result {
+        flex: 1;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 14px;
+        padding: 10px 4px;
+      }
+      .result.show { display: flex; }
+      .result .big {
+        font-size: clamp(2rem, 10vw, 2.8rem);
+        font-weight: 800;
+        line-height: 1.2;
+      }
+      .result .score-big {
+        font-size: clamp(3rem, 16vw, 4.2rem);
+        font-weight: 800;
+        color: var(--accent-deep);
+        line-height: 1;
+      }
+      .result .msg {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--ink-soft);
+        line-height: 1.6;
+      }
+      .result .again-btn {
+        margin-top: 8px;
+        min-height: 60px;
+        padding: 12px 42px;
+        font: inherit;
+        font-size: 1.3rem;
+        font-weight: 800;
+        color: #fff;
+        background: var(--accent);
+        border: none;
+        border-radius: 999px;
+        box-shadow: var(--shadow);
+        cursor: pointer;
+      }
+      .result .again-btn:active { background: var(--accent-deep); transform: scale(0.97); }
+
+      .hidden { display: none !important; }
+      #confetti {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 50;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .stage img.pop, .next-btn.ready { animation: none; }
+        .bar > div, .stage img { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="confetti" width="0" height="0"></canvas>
+    <div class="wrap">
+      <!-- あそぶ画面 -->
+      <div id="game" style="display:contents">
+        <div class="status">
+          <span class="q" id="qCount">もんだい 1 / 10</span>
+          <span class="score" id="scoreCount">せいかい 0 こ</span>
+        </div>
+        <div class="bar"><div id="barFill"></div></div>
+
+        <h1 class="question">この シルエットは だれかな？</h1>
+
+        <div class="stage">
+          <img id="charaImg" src="../assets/img-88eff44444da.webp" alt="だれかのシルエット" draggable="false" />
+        </div>
+
+        <div class="feedback" id="feedback" aria-live="polite"></div>
+
+        <div class="choices" id="choices"></div>
+
+        <div class="next-row">
+          <button type="button" class="next-btn" id="nextBtn">こたえを えらんでね</button>
+        </div>
+      </div>
+
+      <!-- けっか画面 -->
+      <div class="result" id="result">
+        <div class="big">けっか はっぴょう！</div>
+        <div class="score-big" id="finalScore">0 / 10</div>
+        <div class="msg" id="finalMsg"></div>
+        <button type="button" class="again-btn" id="againBtn">もういちど あそぶ</button>
+      </div>
+    </div>
+
+    <script>
+      var CHARS = [
+        { name: "とら",     img: "../assets/img-88eff44444da.webp" },
+        { name: "ピコ",     img: "../assets/img-9c16e574f67a.webp" },
+        { name: "はりまる", img: "../assets/img-2b5a3a58d7a6.webp" },
+        { name: "キララ",   img: "../assets/img-3b91d8a0934a.webp" },
+        { name: "ミル",     img: "../assets/img-329f65a8c2e6.webp" }
+      ];
+      var TOTAL = 10;
+
+      var qIndex = 0;      // いま何問目か（0はじまり）
+      var score = 0;       // せいかい数
+      var answer = null;   // この問題の正解キャラ
+      var answered = false;
+
+      var gameEl = document.getElementById("game");
+      var resultEl = document.getElementById("result");
+      var qCountEl = document.getElementById("qCount");
+      var scoreEl = document.getElementById("scoreCount");
+      var barFill = document.getElementById("barFill");
+      var imgEl = document.getElementById("charaImg");
+      var feedbackEl = document.getElementById("feedback");
+      var choicesEl = document.getElementById("choices");
+      var nextBtn = document.getElementById("nextBtn");
+
+      // こたえボタンを作る
+      CHARS.forEach(function (c) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "choice";
+        b.textContent = c.name;
+        b.setAttribute("data-name", c.name);
+        b.addEventListener("click", function () { choose(c, b); });
+        choicesEl.appendChild(b);
+      });
+
+      function startGame() {
+        qIndex = 0;
+        score = 0;
+        resultEl.classList.remove("show");
+        gameEl.classList.remove("hidden");
+        showQuestion();
+      }
+
+      function showQuestion() {
+        answered = false;
+        answer = CHARS[Math.floor(Math.random() * CHARS.length)];
+        qCountEl.textContent = "もんだい " + (qIndex + 1) + " / " + TOTAL;
+        scoreEl.textContent = "せいかい " + score + " こ";
+        barFill.style.width = (qIndex / TOTAL * 100) + "%";
+        feedbackEl.textContent = "";
+        feedbackEl.className = "feedback";
+        nextBtn.classList.remove("ready");
+        nextBtn.textContent = "こたえを えらんでね";
+        imgEl.classList.remove("revealed", "pop");
+        imgEl.src = answer.img;
+        imgEl.alt = "だれかのシルエット";
+        var btns = choicesEl.querySelectorAll(".choice");
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].disabled = false;
+          btns[i].classList.remove("correct", "wrong");
+        }
+      }
+
+      function choose(c, btn) {
+        if (answered) return;
+        answered = true;
+        var btns = choicesEl.querySelectorAll(".choice");
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].disabled = true;
+          if (btns[i].getAttribute("data-name") === answer.name) {
+            btns[i].classList.add("correct");
+          }
+        }
+        // シルエットをカラーに戻す
+        imgEl.classList.add("revealed", "pop");
+        imgEl.alt = answer.name + "の絵";
+
+        if (c.name === answer.name) {
+          score++;
+          feedbackEl.className = "feedback good";
+          feedbackEl.innerHTML = "せいかい！ 🎉<span class=\"sub\">" + answer.name + " だったね</span>";
+        } else {
+          btn.classList.add("wrong");
+          feedbackEl.className = "feedback bad";
+          feedbackEl.innerHTML = "ざんねん…<span class=\"sub\">せいかいは " + answer.name + " だよ</span>";
+        }
+        scoreEl.textContent = "せいかい " + score + " こ";
+        barFill.style.width = ((qIndex + 1) / TOTAL * 100) + "%";
+        nextBtn.textContent = (qIndex + 1 >= TOTAL) ? "けっかを みる ▶" : "つぎの もんだい ▶";
+        nextBtn.classList.add("ready");
+      }
+
+      nextBtn.addEventListener("click", function () {
+        if (!answered) {
+          feedbackEl.className = "feedback";
+          feedbackEl.textContent = "まず こたえを えらんでね";
+          return;
+        }
+        qIndex++;
+        if (qIndex >= TOTAL) {
+          showResult();
+        } else {
+          showQuestion();
+        }
+      });
+
+      function showResult() {
+        gameEl.classList.add("hidden");
+        resultEl.classList.add("show");
+        document.getElementById("finalScore").textContent = score + " / " + TOTAL;
+        var msg;
+        if (score >= 10) msg = "ぜんぶ せいかい！<br>とら達の ことが だいすき なんだね。";
+        else if (score >= 8) msg = "すごい！ よく わかったね。<br>とら達と なかよし だね。";
+        else if (score >= 5) msg = "がんばったね！<br>もういちど やると もっと わかるかも。";
+        else msg = "たのしかったかな？<br>とら達の かたちを おぼえて、もういちど ちょうせん してね。";
+        document.getElementById("finalMsg").innerHTML = msg;
+        if (score >= 8) launchConfetti();
+      }
+
+      document.getElementById("againBtn").addEventListener("click", startGame);
+
+      /* ---- 紙ふぶき ---- */
+      var confettiCanvas = document.getElementById("confetti");
+      var ctx = confettiCanvas.getContext("2d");
+      var pieces = [];
+      var confettiRunning = false;
+      var COLORS = ["#f08a1d", "#f6c453", "#e4572e", "#3d9e4f", "#4a90d9", "#ef7aa0", "#8a5fc0"];
+
+      function launchConfetti() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+        pieces = [];
+        for (var i = 0; i < 160; i++) {
+          pieces.push({
+            x: Math.random() * confettiCanvas.width,
+            y: -20 - Math.random() * confettiCanvas.height * 0.5,
+            w: 6 + Math.random() * 7,
+            h: 8 + Math.random() * 9,
+            color: COLORS[Math.floor(Math.random() * COLORS.length)],
+            vy: 2 + Math.random() * 3.2,
+            vx: -1.2 + Math.random() * 2.4,
+            rot: Math.random() * Math.PI,
+            vr: -0.12 + Math.random() * 0.24
+          });
+        }
+        if (!confettiRunning) {
+          confettiRunning = true;
+          requestAnimationFrame(confettiTick);
+        }
+      }
+
+      function confettiTick() {
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        var alive = false;
+        for (var i = 0; i < pieces.length; i++) {
+          var p = pieces[i];
+          p.x += p.vx + Math.sin(p.y / 28) * 0.8;
+          p.y += p.vy;
+          p.rot += p.vr;
+          if (p.y < confettiCanvas.height + 30) alive = true;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+        if (alive) {
+          requestAnimationFrame(confettiTick);
+        } else {
+          confettiRunning = false;
+          ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+      }
+
+      startGame();
+    </script>
+  <a href="../../index.html#asobiba" style="position:fixed;left:10px;top:10px;z-index:9999;background:rgba(255,255,255,.88);color:#7a4a21;font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.18);font-family:inherit">← スライドパズルのホームページへ</a></body>
+</html>

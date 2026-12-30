@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>とら達の神経衰弱</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button { min-height: 2.75rem; }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      :root {
+        --bg: #fff6e3;
+        --bg-soft: #ffedd0;
+        --surface: #fffdf7;
+        --surface-2: #fff3da;
+        --ink: #4a2a08;
+        --ink-soft: #7a5230;
+        --muted: #9a7350;
+        --orange: #ff8a00;
+        --orange-deep: #e05f00;
+        --orange-soft: #ffe1b0;
+        --line: #f3d19a;
+        --card-front: #fffbf0;
+        --gold: #ffb703;
+        --good: #2e9e4f;
+        --shadow: 0 6px 18px rgba(160, 90, 10, .18);
+        --shadow-lg: 0 14px 34px rgba(160, 90, 10, .25);
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #2a190b;
+          --bg-soft: #38220f;
+          --surface: #3d2712;
+          --surface-2: #4a2f16;
+          --ink: #fff1da;
+          --ink-soft: #f0cf9f;
+          --muted: #c9a06e;
+          --orange: #ff9a1f;
+          --orange-deep: #ff8a00;
+          --orange-soft: #5a3a17;
+          --line: #6b4423;
+          --card-front: #fff6e3;
+          --shadow: 0 6px 18px rgba(0,0,0,.4);
+          --shadow-lg: 0 14px 34px rgba(0,0,0,.5);
+          color-scheme: dark;
+        }
+      }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", system-ui, sans-serif;
+        background:
+          radial-gradient(circle at 12% 0%, var(--bg-soft) 0, transparent 42%),
+          radial-gradient(circle at 92% 8%, var(--bg-soft) 0, transparent 38%),
+          var(--bg);
+        color: var(--ink);
+        min-height: 100dvh;
+      }
+      .wrap {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 16px 14px 28px;
+      }
+      .lead {
+        text-align: center;
+        font-weight: 800;
+        font-size: 1.12rem;
+        line-height: 1.5;
+        margin: 4px 0 12px;
+      }
+      .lead small {
+        display: block;
+        font-weight: 700;
+        font-size: .86rem;
+        color: var(--ink-soft);
+        margin-top: 2px;
+      }
+      /* ---- stats ---- */
+      .stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .stat {
+        background: var(--surface);
+        border: 2px solid var(--line);
+        border-radius: 16px;
+        padding: 8px 6px 9px;
+        text-align: center;
+        box-shadow: var(--shadow);
+      }
+      .stat .label {
+        font-size: .78rem;
+        font-weight: 800;
+        color: var(--muted);
+        letter-spacing: .04em;
+      }
+      .stat .value {
+        font-size: 1.55rem;
+        font-weight: 800;
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+      }
+      .stat .value .unit { font-size: .85rem; color: var(--ink-soft); }
+      /* ---- message ---- */
+      .message {
+        min-height: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        background: var(--surface-2);
+        border: 2px dashed var(--line);
+        border-radius: 16px;
+        padding: 8px 14px;
+        font-weight: 800;
+        font-size: 1rem;
+        line-height: 1.45;
+        margin-bottom: 14px;
+      }
+      .message.good { border-style: solid; border-color: var(--gold); }
+      /* ---- board ---- */
+      .board {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+      @media (min-width: 640px) {
+        .board { grid-template-columns: repeat(5, 1fr); gap: 14px; }
+        .lead { font-size: 1.3rem; }
+      }
+      .card {
+        position: relative;
+        aspect-ratio: 5 / 6;
+        perspective: 700px;
+        background: none;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        font-family: inherit;
+        min-height: 0;
+      }
+      .card:focus-visible { outline: 3px solid var(--orange-deep); outline-offset: 3px; border-radius: 18px; }
+      .card-inner {
+        position: absolute; inset: 0;
+        transform-style: preserve-3d;
+        transition: transform .45s cubic-bezier(.3,.7,.3,1);
+      }
+      .card.flipped .card-inner { transform: rotateY(180deg); }
+      .face {
+        position: absolute; inset: 0;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        border-radius: 18px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      /* back (face down) */
+      .face.back {
+        background: var(--orange);
+        background-image:
+          radial-gradient(circle at 22% 26%, rgba(255,255,255,.20) 0 13%, transparent 14%),
+          radial-gradient(circle at 78% 74%, rgba(255,255,255,.16) 0 13%, transparent 14%),
+          radial-gradient(circle at 76% 20%, rgba(0,0,0,.07) 0 10%, transparent 11%),
+          radial-gradient(circle at 24% 78%, rgba(0,0,0,.07) 0 10%, transparent 11%);
+        border: 3px solid var(--orange-deep);
+        box-shadow: var(--shadow), inset 0 0 0 4px rgba(255,246,227,.55);
+        color: #fff6e3;
+      }
+      .face.back svg { width: 46%; height: auto; opacity: .95; filter: drop-shadow(0 3px 0 rgba(160,70,0,.35)); }
+      .face.back .back-label {
+        margin-top: 6px;
+        font-weight: 800;
+        font-size: clamp(.8rem, 3.6vw, 1rem);
+        letter-spacing: .12em;
+        text-shadow: 0 2px 0 rgba(160,70,0,.35);
+      }
+      .card:not(.flipped):active .card-inner { transform: scale(.96); }
+      /* front (face up) */
+      .face.front {
+        transform: rotateY(180deg);
+        background: var(--card-front);
+        border: 3px solid var(--line);
+        box-shadow: var(--shadow);
+        padding: 8px 6px 6px;
+      }
+      .face.front .char-img {
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      .face.front img {
+        max-width: 92%;
+        max-height: 100%;
+        width: auto; height: auto;
+        object-fit: contain;
+        pointer-events: none;
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+      .face.front .char-name {
+        flex: 0 0 auto;
+        margin-top: 4px;
+        font-weight: 800;
+        font-size: clamp(.95rem, 4.2vw, 1.1rem);
+        color: #4a2a08;
+        background: var(--tint, #ffe1b0);
+        border-radius: 999px;
+        padding: 2px 14px 3px;
+        line-height: 1.35;
+      }
+      .card.matched { cursor: default; }
+      .card.matched .face.front {
+        border-color: var(--gold);
+        box-shadow: 0 0 0 3px rgba(255,183,3,.45), var(--shadow);
+      }
+      .card.matched .card-inner { animation: pop .45s ease; }
+      .card.matched .face.front::after {
+        content: "そろった！";
+        position: absolute;
+        top: 8px; right: 8px;
+        background: var(--gold);
+        color: #4a2a08;
+        font-size: .68rem;
+        font-weight: 800;
+        padding: 2px 8px 3px;
+        border-radius: 999px;
+        box-shadow: 0 2px 6px rgba(160,90,10,.3);
+      }
+      @keyframes pop {
+        0% { transform: rotateY(180deg) scale(1); }
+        45% { transform: rotateY(180deg) scale(1.07); }
+        100% { transform: rotateY(180deg) scale(1); }
+      }
+      /* ---- controls ---- */
+      .controls {
+        display: flex;
+        justify-content: center;
+        margin-top: 18px;
+      }
+      .btn {
+        font-family: inherit;
+        font-weight: 800;
+        font-size: 1.05rem;
+        color: #fff;
+        background: var(--orange-deep);
+        border: none;
+        border-bottom: 4px solid #b34a00;
+        border-radius: 999px;
+        padding: 10px 30px;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+        min-height: 3rem;
+      }
+      .btn:active { transform: translateY(2px); border-bottom-width: 2px; }
+      .btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+      .btn.ghost {
+        background: var(--surface);
+        color: var(--orange-deep);
+        border: 2px solid var(--orange);
+        border-bottom: 4px solid var(--orange);
+        box-shadow: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        .btn.ghost { color: var(--orange); }
+      }
+      /* ---- win dialog ---- */
+      .overlay {
+        position: fixed; inset: 0;
+        background: rgba(74, 42, 8, .55);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 30;
+      }
+      .overlay.show { display: flex; }
+      .dialog {
+        background: var(--surface);
+        color: var(--ink);
+        border: 3px solid var(--gold);
+        border-radius: 24px;
+        box-shadow: var(--shadow-lg);
+        max-width: 400px;
+        width: 100%;
+        text-align: center;
+        padding: 26px 22px 24px;
+        animation: dialogIn .35s ease;
+      }
+      @keyframes dialogIn {
+        from { transform: scale(.9) translateY(10px); opacity: 0; }
+        to { transform: scale(1) translateY(0); opacity: 1; }
+      }
+      .dialog h2 {
+        margin: 0 0 6px;
+        font-size: 1.55rem;
+        font-weight: 800;
+      }
+      .dialog p { margin: 0 0 14px; font-weight: 700; color: var(--ink-soft); line-height: 1.55; }
+      .dialog .result {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+      .dialog .result .stat { box-shadow: none; }
+      .dialog .faces {
+        display: flex;
+        justify-content: center;
+        gap: 2px;
+        margin-bottom: 12px;
+      }
+      .dialog .faces img {
+        width: 52px; height: 62px;
+        object-fit: contain;
+        object-position: bottom;
+      }
+      #confetti {
+        position: fixed; inset: 0;
+        pointer-events: none;
+        z-index: 40;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .card-inner { transition-duration: .15s; }
+        .card.matched .card-inner, .dialog { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <main class="wrap">
+      <p class="lead">
+        おなじキャラを 2まい そろえよう！
+        <small>カードをタップして めくってね。ぜんぶで 5ペア あるよ。</small>
+      </p>
+
+      <section class="stats" aria-label="ゲームの記録">
+        <div class="stat">
+          <div class="label">てかず</div>
+          <div class="value"><span id="moves">0</span><span class="unit"> 手</span></div>
+        </div>
+        <div class="stat">
+          <div class="label">じかん</div>
+          <div class="value" id="time">0:00</div>
+        </div>
+        <div class="stat">
+          <div class="label">そろったペア</div>
+          <div class="value"><span id="pairs">0</span><span class="unit"> / 5</span></div>
+        </div>
+      </section>
+
+      <div class="message" id="message" role="status" aria-live="polite">カードを タップして スタート！</div>
+
+      <section class="board" id="board" aria-label="カード置き場"></section>
+
+      <div class="controls">
+        <button class="btn ghost" id="restartBtn" type="button">シャッフルして さいしょから</button>
+      </div>
+    </main>
+
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+      <div class="dialog">
+        <div class="faces" aria-hidden="true">
+          <img src="../assets/img-88eff44444da.webp" alt="" />
+          <img src="../assets/img-9c16e574f67a.webp" alt="" />
+          <img src="../assets/img-2b5a3a58d7a6.webp" alt="" />
+          <img src="../assets/img-3b91d8a0934a.webp" alt="" />
+          <img src="../assets/img-329f65a8c2e6.webp" alt="" />
+        </div>
+        <h2 id="winTitle">ぜんぶ そろったよ！</h2>
+        <p>おめでとう！ 5ペア 全部 見つけたね。</p>
+        <div class="result">
+          <div class="stat">
+            <div class="label">てかず</div>
+            <div class="value"><span id="finalMoves">0</span><span class="unit"> 手</span></div>
+          </div>
+          <div class="stat">
+            <div class="label">じかん</div>
+            <div class="value" id="finalTime">0:00</div>
+          </div>
+        </div>
+        <button class="btn" id="againBtn" type="button">もういちど あそぶ</button>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var CHARS = [
+          { id: "tora",     name: "とら",     img: "../assets/img-88eff44444da.webp",     tint: "#ffe9a8" },
+          { id: "pico",     name: "ピコ",     img: "../assets/img-9c16e574f67a.webp",     tint: "#d8efc0" },
+          { id: "harimaru", name: "はりまる", img: "../assets/img-2b5a3a58d7a6.webp", tint: "#f5ddba" },
+          { id: "kirara",   name: "キララ",   img: "../assets/img-3b91d8a0934a.webp",   tint: "#ffe3ae" },
+          { id: "miru",     name: "ミル",     img: "../assets/img-329f65a8c2e6.webp",     tint: "#ecd9bd" }
+        ];
+        var PAW = '<svg viewBox="0 0 100 92" fill="currentColor" aria-hidden="true">' +
+          '<ellipse cx="50" cy="62" rx="21" ry="17"/>' +
+          '<ellipse cx="18" cy="38" rx="9" ry="12" transform="rotate(-18 18 38)"/>' +
+          '<ellipse cx="38" cy="24" rx="9.5" ry="13" transform="rotate(-6 38 24)"/>' +
+          '<ellipse cx="62" cy="24" rx="9.5" ry="13" transform="rotate(6 62 24)"/>' +
+          '<ellipse cx="82" cy="38" rx="9" ry="12" transform="rotate(18 82 38)"/>' +
+          '</svg>';
+
+        var board = document.getElementById("board");
+        var movesEl = document.getElementById("moves");
+        var timeEl = document.getElementById("time");
+        var pairsEl = document.getElementById("pairs");
+        var messageEl = document.getElementById("message");
+        var overlay = document.getElementById("overlay");
+        var finalMovesEl = document.getElementById("finalMoves");
+        var finalTimeEl = document.getElementById("finalTime");
+
+        var firstCard = null;
+        var lock = false;
+        var moves = 0;
+        var pairs = 0;
+        var started = false;
+        var startTime = 0;
+        var elapsedBefore = 0;
+        var timerId = null;
+        var finished = false;
+
+        function shuffle(arr) {
+          for (var i = arr.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+          }
+          return arr;
+        }
+        function fmt(ms) {
+          var s = Math.floor(ms / 1000);
+          var m = Math.floor(s / 60);
+          var r = s % 60;
+          return m + ":" + (r < 10 ? "0" : "") + r;
+        }
+        function tick() {
+          timeEl.textContent = fmt(elapsedBefore + (Date.now() - startTime));
+        }
+        function startTimer() {
+          if (timerId) return;
+          startTime = Date.now();
+          timerId = setInterval(tick, 250);
+          tick();
+        }
+        function stopTimer() {
+          if (timerId) {
+            elapsedBefore += Date.now() - startTime;
+            clearInterval(timerId);
+            timerId = null;
+          }
+          timeEl.textContent = fmt(elapsedBefore);
+        }
+        function setMessage(text, good) {
+          messageEl.textContent = text;
+          messageEl.classList.toggle("good", !!good);
+        }
+
+        function newGame() {
+          firstCard = null;
+          lock = false;
+          moves = 0;
+          pairs = 0;
+          started = false;
+          finished = false;
+          elapsedBefore = 0;
+          if (timerId) { clearInterval(timerId); timerId = null; }
+          movesEl.textContent = "0";
+          pairsEl.textContent = "0";
+          timeEl.textContent = "0:00";
+          overlay.classList.remove("show");
+          setMessage("カードを タップして スタート！", false);
+
+          var deck = shuffle(CHARS.concat(CHARS).map(function (c, i) {
+            return { key: c.id + "-" + i, char: c };
+          }));
+
+          board.innerHTML = "";
+          deck.forEach(function (item) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "card";
+            btn.dataset.charId = item.char.id;
+            btn.setAttribute("aria-label", "うら向きのカード");
+            btn.innerHTML =
+              '<span class="card-inner">' +
+                '<span class="face back">' + PAW + '<span class="back-label">とら達</span></span>' +
+                '<span class="face front" style="--tint:' + item.char.tint + '">' +
+                  '<span class="char-img"><img src="' + item.char.img + '" alt="" /></span>' +
+                  '<span class="char-name">' + item.char.name + '</span>' +
+                '</span>' +
+              '</span>';
+            btn.addEventListener("click", function () { flip(btn, item.char); });
+            board.appendChild(btn);
+          });
+        }
+
+        function flip(btn, char) {
+          if (lock || finished) return;
+          if (btn.classList.contains("flipped")) return;
+          if (!started) { started = true; startTimer(); }
+
+          btn.classList.add("flipped");
+          btn.setAttribute("aria-label", char.name + " のカード");
+
+          if (!firstCard) {
+            firstCard = { btn: btn, char: char };
+            setMessage(char.name + " が出たよ。もう1まい めくってね！", false);
+            return;
+          }
+
+          // 2枚目：ここで1手カウント
+          moves++;
+          movesEl.textContent = String(moves);
+          var first = firstCard;
+          firstCard = null;
+
+          if (first.char.id === char.id) {
+            first.btn.classList.add("matched");
+            btn.classList.add("matched");
+            first.btn.disabled = true;
+            btn.disabled = true;
+            pairs++;
+            pairsEl.textContent = String(pairs);
+            if (pairs >= CHARS.length) {
+              win();
+            } else {
+              setMessage("あった！ " + char.name + " のペアが そろったよ！ あと " + (CHARS.length - pairs) + " ペア。", true);
+            }
+          } else {
+            lock = true;
+            setMessage("ざんねん、" + first.char.name + " と " + char.name + " は ちがったよ。おぼえてね！", false);
+            var a = first.btn, b = btn;
+            setTimeout(function () {
+              a.classList.remove("flipped");
+              b.classList.remove("flipped");
+              a.setAttribute("aria-label", "うら向きのカード");
+              b.setAttribute("aria-label", "うら向きのカード");
+              lock = false;
+              setMessage("カードを タップしてね。", false);
+            }, 950);
+          }
+        }
+
+        function win() {
+          finished = true;
+          stopTimer();
+          setMessage("ぜんぶ そろったよ！ おめでとう！", true);
+          launchConfetti();
+          finalMovesEl.textContent = String(moves);
+          finalTimeEl.textContent = fmt(elapsedBefore);
+          setTimeout(function () { overlay.classList.add("show"); }, 900);
+        }
+
+        /* ---------- confetti ---------- */
+        var canvas = document.getElementById("confetti");
+        var ctx = canvas.getContext("2d");
+        var particles = [];
+        var rafId = null;
+        var COLORS = ["#ff8a00", "#ffb703", "#ffd93d", "#ff6b9d", "#6bcb77", "#4dabf7", "#fff3d6"];
+
+        function sizeCanvas() {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", sizeCanvas);
+        sizeCanvas();
+
+        function burst(n, xRatio) {
+          for (var i = 0; i < n; i++) {
+            particles.push({
+              x: canvas.width * xRatio + (Math.random() - 0.5) * canvas.width * 0.35,
+              y: -20 - Math.random() * canvas.height * 0.25,
+              w: 6 + Math.random() * 7,
+              h: 8 + Math.random() * 9,
+              vy: 2 + Math.random() * 3.2,
+              vx: (Math.random() - 0.5) * 1.6,
+              rot: Math.random() * Math.PI * 2,
+              vr: (Math.random() - 0.5) * 0.22,
+              color: COLORS[Math.floor(Math.random() * COLORS.length)],
+              circle: Math.random() < 0.3
+            });
+          }
+        }
+        function drawConfetti() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          particles = particles.filter(function (p) { return p.y < canvas.height + 30; });
+          particles.forEach(function (p) {
+            p.x += p.vx + Math.sin(p.y / 40) * 0.7;
+            p.y += p.vy;
+            p.rot += p.vr;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            if (p.circle) {
+              ctx.beginPath();
+              ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.rot * 1.4)) * 0.7 + p.h * 0.3);
+            }
+            ctx.restore();
+          });
+          if (particles.length > 0) {
+            rafId = requestAnimationFrame(drawConfetti);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            rafId = null;
+          }
+        }
+        function launchConfetti() {
+          var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          burst(reduced ? 40 : 90, 0.5);
+          setTimeout(function () { burst(reduced ? 25 : 60, 0.25); }, 250);
+          setTimeout(function () { burst(reduced ? 25 : 60, 0.75); }, 500);
+          if (!rafId) drawConfetti();
+        }
+
+        document.getElementById("restartBtn").addEventListener("click", newGame);
+        document.getElementById("againBtn").addEventListener("click", newGame);
+
+        newGame();
+      })();
+    </script>
+  <a href="../../index.html#asobiba" style="position:fixed;left:10px;top:10px;z-index:9999;background:rgba(255,255,255,.88);color:#7a4a21;font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.18);font-family:inherit">← スライドパズルのホームページへ</a></body>
+</html>

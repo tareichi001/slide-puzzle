@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>とら達のじゃんけん</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #fff7ea;
+        --card: #ffffff;
+        --ink: #4a3421;
+        --ink-soft: #8a6d4f;
+        --accent: #f08c1e;
+        --accent-deep: #d96f04;
+        --accent-soft: #ffe9c7;
+        --line: #f3ddba;
+        --win: #e4572e;
+        --lose: #5b7fa6;
+        --draw: #7a9e43;
+        --shadow: 0 4px 14px rgba(160, 100, 20, 0.14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #2a2016;
+          --card: #3a2d1e;
+          --ink: #f7ead6;
+          --ink-soft: #cdb59a;
+          --accent: #ffa63d;
+          --accent-deep: #ffb85e;
+          --accent-soft: #54402a;
+          --line: #5a4630;
+          --win: #ff8a5c;
+          --lose: #9dbede;
+          --draw: #a8cc7a;
+          --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        font-family: inherit;
+        min-height: 44px;
+        cursor: pointer;
+      }
+      .wrap {
+        max-width: 430px;
+        margin: 0 auto;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+        gap: 8px;
+      }
+      h1 {
+        margin: 2px 0 0;
+        text-align: center;
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        color: var(--accent-deep);
+      }
+      /* 進行状況 */
+      .status {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .round-label {
+        font-size: 15px;
+        font-weight: 800;
+        background: var(--accent-soft);
+        color: var(--accent-deep);
+        border-radius: 999px;
+        padding: 5px 12px;
+        white-space: nowrap;
+      }
+      .dots { display: flex; gap: 6px; }
+      .dot {
+        width: 16px; height: 16px;
+        border-radius: 50%;
+        border: 2px solid var(--line);
+        background: var(--card);
+      }
+      .dot.win { background: var(--win); border-color: var(--win); }
+      .dot.lose { background: var(--lose); border-color: var(--lose); }
+      .dot.draw { background: var(--draw); border-color: var(--draw); }
+      .score {
+        text-align: center;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--ink-soft);
+      }
+      .score b { font-size: 18px; color: var(--ink); padding: 0 1px; }
+      .score .s-win { color: var(--win); }
+      .score .s-lose { color: var(--lose); }
+      .score .s-draw { color: var(--draw); }
+      /* あいて */
+      .stage {
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        padding: 10px 14px 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+      }
+      .char-name {
+        font-size: 17px;
+        font-weight: 800;
+      }
+      .char-img {
+        height: min(30dvh, 240px);
+        max-width: 78%;
+        object-fit: contain;
+        display: block;
+      }
+      .char-img.pop { animation: pop 0.45s ease; }
+      @keyframes pop {
+        0% { transform: scale(0.92); }
+        55% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+      }
+      .bubble {
+        position: relative;
+        background: var(--accent-soft);
+        border-radius: 14px;
+        padding: 8px 14px;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.5;
+        text-align: center;
+        max-width: 100%;
+        min-height: 2.6em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .bubble::before {
+        content: "";
+        position: absolute;
+        top: -8px; left: 50%;
+        transform: translateX(-50%);
+        border: 5px solid transparent;
+        border-bottom: 6px solid var(--accent-soft);
+        border-top: 0;
+      }
+      /* 両者の手と結果 */
+      .hands {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        min-height: 76px;
+      }
+      .hand-box { text-align: center; width: 86px; }
+      .hand-emoji {
+        font-size: 52px;
+        line-height: 1.15;
+        display: block;
+        height: 62px;
+      }
+      .hand-emoji.shake { animation: shake 0.18s ease-in-out infinite alternate; }
+      @keyframes shake {
+        from { transform: translateY(0) rotate(-4deg); }
+        to { transform: translateY(-9px) rotate(4deg); }
+      }
+      .hand-who { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+      .vs {
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--ink-soft);
+        min-width: 74px;
+        text-align: center;
+      }
+      .vs.result-win { color: var(--win); font-size: 30px; }
+      .vs.result-lose { color: var(--lose); font-size: 30px; }
+      .vs.result-draw { color: var(--draw); font-size: 30px; }
+      /* 手を選ぶボタン */
+      .choices {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 10px;
+        margin-top: auto;
+      }
+      .choice {
+        border: 2px solid var(--line);
+        background: var(--card);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        padding: 10px 4px 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        color: var(--ink);
+        transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+      }
+      .choice .e { font-size: 40px; line-height: 1.1; }
+      .choice .t { font-size: 17px; font-weight: 800; }
+      .choice:active { transform: scale(0.95); }
+      .choice.picked {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .choice:disabled { opacity: 0.55; cursor: default; }
+      .choice:disabled:active { transform: none; }
+      .next-btn {
+        margin-top: auto;
+        border: none;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 19px;
+        font-weight: 800;
+        padding: 13px 20px;
+        box-shadow: var(--shadow);
+        width: 100%;
+      }
+      .next-btn:active { transform: scale(0.98); }
+      @media (prefers-color-scheme: dark) {
+        .next-btn { color: #2a1c0d; }
+      }
+      .hidden { display: none !important; }
+      /* 結果画面 */
+      .final {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        text-align: center;
+        padding: 10px 4px;
+      }
+      .final-title {
+        font-size: 30px;
+        font-weight: 800;
+        color: var(--accent-deep);
+        margin: 0;
+      }
+      .final-msg { font-size: 17px; font-weight: 700; line-height: 1.6; margin: 0; white-space: pre-line; }
+      .final-scores {
+        display: flex;
+        gap: 10px;
+        margin: 6px 0;
+      }
+      .final-score {
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        padding: 12px 18px;
+        min-width: 92px;
+      }
+      .final-score .n { font-size: 34px; font-weight: 800; display: block; line-height: 1.1; }
+      .final-score .l { font-size: 15px; font-weight: 800; }
+      .final-score.win .n, .final-score.win .l { color: var(--win); }
+      .final-score.lose .n, .final-score.lose .l { color: var(--lose); }
+      .final-score.draw .n, .final-score.draw .l { color: var(--draw); }
+      .final-chars { display: flex; gap: 2px; justify-content: center; }
+      .final-chars img { height: 74px; width: auto; }
+      #confetti {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 50;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .hand-emoji.shake, .char-img.pop { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="confetti" class="hidden"></canvas>
+    <div class="wrap">
+      <h1>とら達のじゃんけん</h1>
+
+      <!-- ゲーム画面 -->
+      <div id="game">
+        <div class="status">
+          <span class="round-label" id="roundLabel">1かいせんめ</span>
+          <span class="dots" id="dots" aria-hidden="true">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          </span>
+        </div>
+        <p class="score" id="scoreLine">かち <b class="s-win">0</b> ・ まけ <b class="s-lose">0</b> ・ あいこ <b class="s-draw">0</b></p>
+
+        <div class="stage">
+          <div class="char-name" id="charName">とら</div>
+          <img class="char-img" id="charImg" src="../assets/img-88eff44444da.webp" alt="あいてのキャラクター" />
+          <div class="bubble" id="bubble">とらと じゃんけん しよう！</div>
+        </div>
+
+        <div class="hands" aria-live="polite">
+          <div class="hand-box">
+            <span class="hand-emoji" id="foeHand">❓</span>
+            <span class="hand-who" id="foeWho">あいて</span>
+          </div>
+          <div class="vs" id="vsText">VS</div>
+          <div class="hand-box">
+            <span class="hand-emoji" id="myHand">❓</span>
+            <span class="hand-who">あなた</span>
+          </div>
+        </div>
+
+        <div class="choices" id="choices">
+          <button class="choice" data-hand="0" type="button"><span class="e">✊</span><span class="t">グー</span></button>
+          <button class="choice" data-hand="1" type="button"><span class="e">✌️</span><span class="t">チョキ</span></button>
+          <button class="choice" data-hand="2" type="button"><span class="e">🖐️</span><span class="t">パー</span></button>
+        </div>
+        <button class="next-btn hidden" id="nextBtn" type="button">つぎへ ▶</button>
+      </div>
+
+      <!-- 結果画面 -->
+      <div id="final" class="final hidden">
+        <p class="final-title" id="finalTitle">けっか</p>
+        <div class="final-chars" id="finalChars"></div>
+        <div class="final-scores">
+          <div class="final-score win"><span class="n" id="fWin">0</span><span class="l">かち</span></div>
+          <div class="final-score lose"><span class="n" id="fLose">0</span><span class="l">まけ</span></div>
+          <div class="final-score draw"><span class="n" id="fDraw">0</span><span class="l">あいこ</span></div>
+        </div>
+        <p class="final-msg" id="finalMsg"></p>
+        <button class="next-btn" id="againBtn" type="button">もういちど あそぶ</button>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+      // 手: 0=グー, 1=チョキ, 2=パー
+      var HAND_EMOJI = ["✊", "✌️", "🖐️"];
+      var HAND_NAME = ["グー", "チョキ", "パー"];
+
+      const CHAR_IMAGES = {
+        tora: {
+          normal: "../assets/img-88eff44444da.webp",
+          win: "../assets/img-059882c6aa1a.webp",
+          sad: "../assets/img-8494027581f4.webp",
+          surprise: "../assets/img-dfdb47fb2697.webp"
+        },
+        pico: {
+          normal: "../assets/img-9c16e574f67a.webp",
+          win: "../assets/img-c703433c6848.webp",
+          sad: "../assets/img-bd505cab7503.webp",
+          surprise: "../assets/img-66abfb82ceb2.webp"
+        },
+        harimaru: {
+          normal: "../assets/img-2b5a3a58d7a6.webp",
+          win: "../assets/img-1bf2b8473e53.webp",
+          sad: "../assets/img-9b872d99c4c6.webp",
+          surprise: "../assets/img-8c4102e7036f.webp"
+        },
+        kirara: {
+          normal: "../assets/img-3b91d8a0934a.webp",
+          win: "../assets/img-85fd037e202f.webp",
+          sad: "../assets/img-8094fc881028.webp",
+          surprise: "../assets/img-bdf0d221c822.webp"
+        },
+        miru: {
+          normal: "../assets/img-329f65a8c2e6.webp",
+          win: "../assets/img-7ac13a3304d5.webp",
+          sad: "../assets/img-e0312b008052.webp",
+          surprise: "../assets/img-a4988c2f7c4e.webp"
+        }
+      };
+
+      var CHARS = [
+        {
+          id: "tora", name: "とら",
+          intro: ["とらと じゃんけん しよう！", "とらに まけないぞ〜！ じゃんけん しよう！"],
+          win:   ["やったー！ とらの かち！", "とら かっちゃった！ つぎも しょうぶだよ"],
+          lose:  ["とら まけちゃった… つぎは まけないぞ！", "うーん、とらの まけだ… もういっかい しょうぶ！"],
+          draw:  ["あいこだ！ もう いっかい！", "あいこ！ とらと おそろいだね"]
+        },
+        {
+          id: "pico", name: "ピコ",
+          intro: ["お、おいらと じゃんけん してくれるの…？ うれしいな", "ド、ドキドキ するけど… おいら がんばるよ"],
+          win:   ["おいら かっちゃった…！ す、すごい…", "や、やった…！ おいら かてたよ…！"],
+          lose:  ["おいら まけちゃった… でも たのしかったよ", "まけちゃった… でも おいら、また がんばる…"],
+          draw:  ["あ、あいこだ… ドキドキ したよ", "あいこ…！ おいらと おそろいだね"]
+        },
+        {
+          id: "harimaru", name: "はりまる",
+          intro: ["ボクと じゃんけんだ！ まけないぞ〜", "へへ、ボクは つよいよ？ しょうぶ しよう！"],
+          win:   ["へへん！ ボクの かち！", "ボク かっちゃった！ やったやった！"],
+          lose:  ["ボク まけちゃった〜 つぎは かつぞ！", "う〜、ボクの まけだ… くやしい〜！"],
+          draw:  ["あいこだ！ ボクと なかよしだね", "あいこ〜！ もう いっかい しょうぶ！"]
+        },
+        {
+          id: "kirara", name: "キララ",
+          intro: ["キララおねえさんと じゃんけん しましょう", "あら、しょうぶね。キララおねえさん、まけないわよ"],
+          win:   ["キララおねえさんの かちね。でも よく がんばったわ", "うふふ、キララおねえさん かっちゃった"],
+          lose:  ["あら、キララおねえさん まけちゃった。つぎは まけないわよ", "まけちゃったわ… でも いい しょうぶだったわね"],
+          draw:  ["あいこね。気が合うのね、うふふ", "あいこだわ。もう いちど いきましょう"]
+        },
+        {
+          id: "miru", name: "ミル",
+          intro: ["私と じゃんけんですね。お手柔らかに どうぞ", "じゃんけんですね。私、こう見えて 強いですよ"],
+          win:   ["私の かちです。なかなか やりますね", "勝ちました。でも 油断は しませんよ"],
+          lose:  ["私の まけです… つぎは 本気を 出しますよ", "負けて しまいました… いい 勝負でした"],
+          draw:  ["あいこですね。いい 勝負です", "引き分けですね。次で 決めましょう"]
+        }
+      ];
+
+      var TOTAL_ROUNDS = 5;
+      var round, wins, losses, draws, foe, busy, lastFoeIdx;
+
+      var $ = function (id) { return document.getElementById(id); };
+      var roundLabel = $("roundLabel"), scoreLine = $("scoreLine"),
+          charName = $("charName"), charImg = $("charImg"), bubble = $("bubble"),
+          foeHand = $("foeHand"), myHand = $("myHand"), foeWho = $("foeWho"),
+          vsText = $("vsText"), choices = $("choices"), nextBtn = $("nextBtn"),
+          gameEl = $("game"), finalEl = $("final");
+
+      function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+      function setFace(face) {
+        charImg.src = CHAR_IMAGES[foe.id][face];
+        charImg.classList.remove("pop");
+        void charImg.offsetWidth;
+        charImg.classList.add("pop");
+      }
+
+      function updateScore() {
+        scoreLine.innerHTML = 'かち <b class="s-win">' + wins + '</b> ・ まけ <b class="s-lose">' + losses + '</b> ・ あいこ <b class="s-draw">' + draws + "</b>";
+        var dots = document.querySelectorAll("#dots .dot");
+        var results = updateScore.results;
+        for (var i = 0; i < dots.length; i++) {
+          dots[i].className = "dot" + (results[i] ? " " + results[i] : "");
+        }
+      }
+      updateScore.results = [];
+
+      function newRound() {
+        busy = false;
+        var idx;
+        do { idx = Math.floor(Math.random() * CHARS.length); } while (CHARS.length > 1 && idx === lastFoeIdx);
+        lastFoeIdx = idx;
+        foe = CHARS[idx];
+        roundLabel.textContent = round + "かいせんめ";
+        charName.textContent = foe.name;
+        foeWho.textContent = foe.name;
+        setFace("normal");
+        bubble.textContent = pick(foe.intro);
+        foeHand.textContent = "❓";
+        myHand.textContent = "❓";
+        foeHand.classList.remove("shake");
+        myHand.classList.remove("shake");
+        vsText.textContent = "VS";
+        vsText.className = "vs";
+        choices.classList.remove("hidden");
+        nextBtn.classList.add("hidden");
+        var btns = choices.querySelectorAll(".choice");
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].disabled = false;
+          btns[i].classList.remove("picked");
+        }
+      }
+
+      function judge(me, foeHandIdx) {
+        if (me === foeHandIdx) return "draw";
+        // グー(0)はチョキ(1)に勝ち、チョキ(1)はパー(2)に勝ち、パー(2)はグー(0)に勝つ
+        if ((me + 2) % 3 === foeHandIdx) return "win";
+        return "lose";
+      }
+
+      function play(me, btn) {
+        if (busy) return;
+        busy = true;
+        btn.classList.add("picked");
+        var btns = choices.querySelectorAll(".choice");
+        for (var i = 0; i < btns.length; i++) btns[i].disabled = true;
+
+        var foeIdx = Math.floor(Math.random() * 3);
+        // じゃんけん…ぽん！ のかけ声と手のゆれ
+        bubble.textContent = "じゃんけん…";
+        foeHand.textContent = "✊";
+        myHand.textContent = "✊";
+        foeHand.classList.add("shake");
+        myHand.classList.add("shake");
+        vsText.textContent = "…";
+
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        setTimeout(function () {
+          foeHand.classList.remove("shake");
+          myHand.classList.remove("shake");
+          foeHand.textContent = HAND_EMOJI[foeIdx];
+          myHand.textContent = HAND_EMOJI[me];
+          var r = judge(me, foeIdx);
+          if (r === "win") {
+            wins++;
+            updateScore.results.push("win");
+            vsText.textContent = "かち！";
+            vsText.className = "vs result-win";
+            setFace("sad");
+            bubble.textContent = pick(foe.lose);
+          } else if (r === "lose") {
+            losses++;
+            updateScore.results.push("lose");
+            vsText.textContent = "まけ…";
+            vsText.className = "vs result-lose";
+            setFace("win");
+            bubble.textContent = pick(foe.win);
+          } else {
+            draws++;
+            updateScore.results.push("draw");
+            vsText.textContent = "あいこ";
+            vsText.className = "vs result-draw";
+            setFace("surprise");
+            bubble.textContent = pick(foe.draw);
+          }
+          updateScore();
+          choices.classList.add("hidden");
+          nextBtn.textContent = round >= TOTAL_ROUNDS ? "けっかを みる ▶" : "つぎへ ▶";
+          nextBtn.classList.remove("hidden");
+        }, reduced ? 60 : 750);
+      }
+
+      choices.addEventListener("click", function (ev) {
+        var btn = ev.target.closest(".choice");
+        if (!btn) return;
+        play(parseInt(btn.getAttribute("data-hand"), 10), btn);
+      });
+
+      nextBtn.addEventListener("click", function () {
+        if (round >= TOTAL_ROUNDS) { showFinal(); return; }
+        round++;
+        newRound();
+      });
+
+      $("againBtn").addEventListener("click", function () {
+        stopConfetti();
+        finalEl.classList.add("hidden");
+        gameEl.classList.remove("hidden");
+        startGame();
+      });
+
+      function showFinal() {
+        gameEl.classList.add("hidden");
+        finalEl.classList.remove("hidden");
+        $("fWin").textContent = wins;
+        $("fLose").textContent = losses;
+        $("fDraw").textContent = draws;
+        var charsHtml = "";
+        for (var i = 0; i < CHARS.length; i++) {
+          var face = wins > losses ? "win" : (wins < losses ? "sad" : "normal");
+          charsHtml += '<img src="' + CHAR_IMAGES[CHARS[i].id][face] + '" alt="' + CHARS[i].name + '" />';
+        }
+        $("finalChars").innerHTML = charsHtml;
+        if (wins > losses) {
+          $("finalTitle").textContent = "やったー！";
+          $("finalMsg").textContent = "あなたの かちが いちばん 多かったよ！\nとら達も びっくり。つよくて かっこいいね！";
+          startConfetti();
+        } else if (wins < losses) {
+          $("finalTitle").textContent = "とら達の かち！";
+          $("finalMsg").textContent = "今回は とら達が つよかったみたい。\nもういちど しょうぶ してみよう！";
+        } else {
+          $("finalTitle").textContent = "ひきわけ！";
+          $("finalMsg").textContent = "かちと まけが おなじ数だったよ。\nいい しょうぶだったね！";
+        }
+      }
+
+      function startGame() {
+        round = 1; wins = 0; losses = 0; draws = 0;
+        lastFoeIdx = -1;
+        updateScore.results = [];
+        updateScore();
+        newRound();
+      }
+
+      /* ---- 紙吹雪 ---- */
+      var confettiTimer = null;
+      function startConfetti() {
+        var canvas = $("confetti");
+        var ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        canvas.classList.remove("hidden");
+        var colors = ["#f08c1e", "#ffd23f", "#ff7b9c", "#7bc96f", "#6fb7e8", "#fff3d6"];
+        var pieces = [];
+        for (var i = 0; i < 130; i++) {
+          pieces.push({
+            x: Math.random() * canvas.width,
+            y: -20 - Math.random() * canvas.height * 0.5,
+            w: 6 + Math.random() * 7,
+            h: 8 + Math.random() * 8,
+            vy: 1.6 + Math.random() * 2.4,
+            vx: -1 + Math.random() * 2,
+            rot: Math.random() * Math.PI,
+            vr: -0.08 + Math.random() * 0.16,
+            color: colors[i % colors.length]
+          });
+        }
+        var start = Date.now();
+        function frame() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          var alive = false;
+          for (var j = 0; j < pieces.length; j++) {
+            var p = pieces[j];
+            p.y += p.vy; p.x += p.vx + Math.sin(p.y / 30) * 0.6; p.rot += p.vr;
+            if (p.y < canvas.height + 30) alive = true;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          }
+          if (alive && Date.now() - start < 6000) {
+            confettiTimer = requestAnimationFrame(frame);
+          } else {
+            stopConfetti();
+          }
+        }
+        frame();
+      }
+      function stopConfetti() {
+        if (confettiTimer) cancelAnimationFrame(confettiTimer);
+        confettiTimer = null;
+        $("confetti").classList.add("hidden");
+      }
+
+      startGame();
+    </script>
+  <a href="../../index.html#asobiba" style="position:fixed;left:10px;top:10px;z-index:9999;background:rgba(255,255,255,.88);color:#7a4a21;font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.18);font-family:inherit">← スライドパズルのホームページへ</a></body>
+</html>

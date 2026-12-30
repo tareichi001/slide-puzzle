@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>とら達のさがしもの</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fff4e0;
+        --bg-soft: #ffe9c9;
+        --card: #fffdf8;
+        --ink: #4a3421;
+        --ink-soft: #8a6a4d;
+        --accent: #ef7d2d;
+        --accent-deep: #d95f16;
+        --red: #e5484d;
+        --gray-x: #9a938c;
+        --line: #f0d9b5;
+        --chip: #fff1d6;
+        --shadow: 0 4px 14px rgba(146, 96, 32, 0.18);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #2b2016;
+          --bg-soft: #3a2b1c;
+          --card: #3d2e1f;
+          --ink: #f7e8d2;
+          --ink-soft: #cdb190;
+          --accent: #f59a4e;
+          --accent-deep: #ef7d2d;
+          --red: #ff7a72;
+          --gray-x: #b8ada2;
+          --line: #5c4630;
+          --chip: #4a3823;
+          --shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        font-family: inherit;
+        min-height: 44px;
+        cursor: pointer;
+      }
+      .app {
+        max-width: 520px;
+        margin: 0 auto;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+        gap: 8px;
+      }
+
+      /* ばめんの すすみ具合 */
+      .scene-progress {
+        display: flex;
+        gap: 6px;
+      }
+      .scene-pill {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 7px 4px;
+        border-radius: 999px;
+        background: var(--chip);
+        border: 2px solid var(--line);
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink-soft);
+        min-height: 36px;
+      }
+      .scene-pill .dot {
+        width: 10px; height: 10px; border-radius: 50%;
+        background: var(--line);
+        flex: none;
+      }
+      .scene-pill.now {
+        background: var(--card);
+        border-color: var(--accent);
+        color: var(--ink);
+        box-shadow: var(--shadow);
+      }
+      .scene-pill.now .dot { background: var(--accent); }
+      .scene-pill.done { color: var(--ink); }
+      .scene-pill.done .dot { background: #58b368; }
+
+      /* ばめん名と あと○こ */
+      .status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .scene-name {
+        margin: 0;
+        font-size: 26px;
+        font-weight: 900;
+        letter-spacing: 0.04em;
+        line-height: 1.15;
+      }
+      .scene-sub {
+        margin: 2px 0 0;
+        font-size: 13px;
+        color: var(--ink-soft);
+        font-weight: 700;
+      }
+      .ato-box {
+        flex: none;
+        display: flex;
+        align-items: baseline;
+        gap: 3px;
+        background: var(--card);
+        border: 2px solid var(--accent);
+        border-radius: 16px;
+        padding: 6px 14px 8px;
+        box-shadow: var(--shadow);
+      }
+      .ato-box .ato-label { font-size: 15px; font-weight: 900; }
+      .ato-box .ato-num {
+        font-size: 30px;
+        font-weight: 900;
+        color: var(--accent-deep);
+        line-height: 1;
+        min-width: 1ch;
+        text-align: center;
+      }
+      .ato-box .ato-unit { font-size: 15px; font-weight: 900; }
+
+      /* さがすマークの いちらん */
+      .legend {
+        display: flex;
+        gap: 6px;
+      }
+      .legend-chip {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+        padding: 5px 2px 6px;
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 14px;
+        position: relative;
+      }
+      .legend-chip svg { width: 24px; height: 24px; display: block; }
+      .legend-chip .chip-name { font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+      .legend-chip.found { border-color: var(--red); }
+      .legend-chip.found .chip-name { color: var(--ink); }
+      .legend-chip.found::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 30px; height: 30px;
+        border: 3px solid var(--red);
+        border-radius: 50%;
+        pointer-events: none;
+      }
+      .legend-chip.found svg { opacity: 0.45; }
+
+      /* 絵の ステージ */
+      .stage-wrap {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+      }
+      .stage {
+        position: relative;
+        width: min(100%, calc(100dvh - 320px));
+        min-width: min(100%, 240px);
+        aspect-ratio: 1 / 1;
+        border-radius: 20px;
+        overflow: hidden;
+        border: 3px solid var(--card);
+        box-shadow: var(--shadow);
+        background: var(--bg-soft);
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .stage img.scene {
+        position: absolute;
+        inset: 0;
+        width: 100%; height: 100%;
+        object-fit: cover;
+        display: block;
+        pointer-events: none;
+      }
+      .stage.swap img.scene { animation: fadein 0.45s ease; }
+      @keyframes fadein { from { opacity: 0.25; } to { opacity: 1; } }
+
+      .mark-btn {
+        position: absolute;
+        width: 12.5%;
+        aspect-ratio: 1 / 1;
+        transform: translate(-50%, -50%);
+        background: none;
+        border: none;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+        z-index: 3;
+      }
+      .mark-btn svg {
+        width: 68%; height: 68%;
+        display: block;
+        opacity: 0.88;
+        filter: drop-shadow(0 0 2.5px rgba(255, 255, 255, 0.85)) drop-shadow(0 1px 1px rgba(90, 55, 10, 0.35));
+        pointer-events: none;
+      }
+      .mark-btn.found { cursor: default; }
+      .mark-btn.found svg { opacity: 1; }
+      .mark-btn .ring {
+        position: absolute;
+        inset: 2%;
+        border: 4px solid var(--red);
+        border-radius: 50%;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .mark-btn.found .ring {
+        opacity: 1;
+        animation: pop 0.35s ease;
+      }
+      @keyframes pop {
+        0% { transform: scale(0.5); }
+        60% { transform: scale(1.18); }
+        100% { transform: scale(1); }
+      }
+
+      .miss-x {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        font-size: 34px;
+        font-weight: 900;
+        color: var(--gray-x);
+        text-shadow: 0 0 4px rgba(255,255,255,0.9), 0 1px 2px rgba(0,0,0,0.25);
+        pointer-events: none;
+        z-index: 5;
+        animation: missfade 0.65s ease forwards;
+        line-height: 1;
+      }
+      @keyframes missfade {
+        0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+        18% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+        35% { transform: translate(-50%, -50%) scale(1); }
+        70% { opacity: 1; }
+        100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+      }
+
+      .clear-banner {
+        position: absolute;
+        left: 0;
+        right: 0;
+        margin-left: auto;
+        margin-right: auto;
+        width: fit-content;
+        top: 14px;
+        background: var(--card);
+        color: var(--ink);
+        border: 3px solid var(--accent);
+        border-radius: 999px;
+        padding: 8px 20px;
+        font-size: 18px;
+        font-weight: 900;
+        white-space: nowrap;
+        box-shadow: var(--shadow);
+        z-index: 6;
+        animation: pop 0.4s ease;
+      }
+      .clear-banner[hidden] { display: none; }
+
+      /* メッセージと ボタン */
+      .message {
+        margin: 0;
+        text-align: center;
+        font-size: 16px;
+        font-weight: 700;
+        min-height: 24px;
+      }
+      .message .good { color: var(--accent-deep); }
+      .actions {
+        display: flex;
+        gap: 8px;
+        align-items: stretch;
+      }
+      .next-btn {
+        flex: 1;
+        border: none;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 19px;
+        font-weight: 900;
+        padding: 12px 16px;
+        box-shadow: var(--shadow);
+        animation: rise 0.35s ease;
+      }
+      @keyframes rise {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .next-btn:active { background: var(--accent-deep); }
+      .next-btn[hidden] { display: none; }
+      .restart-btn {
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        color: var(--ink-soft);
+        font-size: 14px;
+        font-weight: 700;
+        padding: 10px 16px;
+      }
+
+      /* かんせい画面 */
+      .done-screen {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        text-align: center;
+        padding: 8px 4px;
+      }
+      .done-screen[hidden] { display: none; }
+      .done-screen img.tora {
+        width: min(46vw, 190px);
+        height: auto;
+        animation: bounce-in 0.6s ease;
+      }
+      @keyframes bounce-in {
+        0% { transform: translateY(24px) scale(0.8); opacity: 0; }
+        60% { transform: translateY(-6px) scale(1.04); opacity: 1; }
+        100% { transform: translateY(0) scale(1); }
+      }
+      .done-title {
+        margin: 0;
+        font-size: 27px;
+        font-weight: 900;
+        line-height: 1.3;
+      }
+      .done-sub {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--ink-soft);
+      }
+      .result-card {
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        padding: 12px 26px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: min(78vw, 300px);
+      }
+      .result-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 24px;
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .result-row .val {
+        font-size: 21px;
+        font-weight: 900;
+        color: var(--accent-deep);
+      }
+      .again-btn {
+        border: none;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 19px;
+        font-weight: 900;
+        padding: 13px 34px;
+        box-shadow: var(--shadow);
+        margin-top: 4px;
+      }
+      .again-btn:active { background: var(--accent-deep); }
+
+      /* 紙吹雪 */
+      #confetti {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 50;
+      }
+      .confetti-piece {
+        position: absolute;
+        top: -4vh;
+        border-radius: 2px;
+        animation-name: fall;
+        animation-timing-function: linear;
+        animation-fill-mode: forwards;
+      }
+      @keyframes fall {
+        to { transform: translateY(112vh) rotate(720deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .confetti-piece { animation-duration: 0.01s !important; }
+        .stage.swap img.scene, .mark-btn.found .ring, .clear-banner, .next-btn, .done-screen img.tora { animation: none; }
+        .miss-x { animation-duration: 0.65s; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <!-- あそぶ画面 -->
+      <div id="gameScreen" style="display: contents;">
+        <nav class="scene-progress" id="sceneProgress" aria-label="ばめんの すすみぐあい"></nav>
+
+        <div class="status-row">
+          <div>
+            <h1 class="scene-name" id="sceneName">こうえん</h1>
+            <p class="scene-sub">えの なかに マークが 5つ かくれているよ</p>
+          </div>
+          <div class="ato-box" aria-live="polite">
+            <span class="ato-label">あと</span>
+            <span class="ato-num" id="atoNum">5</span>
+            <span class="ato-unit">こ</span>
+          </div>
+        </div>
+
+        <div class="legend" id="legend" aria-label="さがす マーク"></div>
+
+        <div class="stage-wrap">
+          <div class="stage" id="stage">
+            <img class="scene" id="sceneImg" src="../assets/img-08cdc76f2298.webp" alt="こうえんの え" draggable="false" />
+            <div id="marks"></div>
+            <div id="fx"></div>
+            <div class="clear-banner" id="clearBanner" hidden>ぜんぶ みつけた！ すごい！</div>
+          </div>
+        </div>
+
+        <p class="message" id="message">マークを タップして みつけてね</p>
+
+        <div class="actions">
+          <button class="next-btn" id="nextBtn" hidden>つぎの ばめんへ</button>
+          <button class="restart-btn" id="restartBtn">さいしょから</button>
+        </div>
+      </div>
+
+      <!-- かんせい画面 -->
+      <section class="done-screen" id="doneScreen" hidden>
+        <img class="tora" src="../assets/img-059882c6aa1a.webp" alt="よろこぶ とら" />
+        <h2 class="done-title">ぜんぶ みつけたね！<br />おめでとう！</h2>
+        <p class="done-sub">3つの ばめんで 15こ ぜんぶ みつけたよ</p>
+        <div class="result-card">
+          <div class="result-row"><span>かかった じかん</span><span class="val" id="resultTime">0びょう</span></div>
+          <div class="result-row"><span>まちがえた かず</span><span class="val" id="resultMiss">0かい</span></div>
+        </div>
+        <button class="again-btn" id="againBtn">もういちど あそぶ</button>
+      </section>
+    </main>
+    <div id="confetti" aria-hidden="true"></div>
+
+    <script>
+      "use strict";
+
+      // マークの 絵（SVG）
+      var MARKS = {
+        paw: {
+          name: "にくきゅう",
+          svg: '<svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#c9742c"><ellipse cx="24" cy="31" rx="10.5" ry="8.5"/><circle cx="8.5" cy="21" r="4.6"/><circle cx="16.5" cy="14.5" r="5"/><circle cx="27" cy="13" r="5"/><circle cx="36.5" cy="18" r="4.6"/></g></svg>'
+        },
+        acorn: {
+          name: "どんぐり",
+          svg: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 16c7 0 12 5.4 12 12.2C36 37 29 44 24 44S12 37 12 28.2C12 21.4 17 16 24 16z" fill="#d9a05b"/><path d="M9 19c0-6.6 6.7-11 15-11s15 4.4 15 11c0 1.7-1.3 3-3 3H12c-1.7 0-3-1.3-3-3z" fill="#8b5a2b"/><rect x="22.4" y="2.5" width="3.4" height="6.5" rx="1.6" fill="#6e4520"/></svg>'
+        },
+        star: {
+          name: "ほし",
+          svg: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l5.9 12.9 14.1 1.6-10.4 9.6 2.8 13.9L24 35.2 11.6 42l2.8-13.9L4 18.5l14.1-1.6z" fill="#ffc93c" stroke="#e8a013" stroke-width="2" stroke-linejoin="round"/></svg>'
+        },
+        heart: {
+          name: "ハート",
+          svg: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42S6 30.6 6 17.9C6 11 11 6.5 16.6 6.5c3.1 0 6 1.7 7.4 4.3 1.4-2.6 4.3-4.3 7.4-4.3C37 6.5 42 11 42 17.9 42 30.6 24 42 24 42z" fill="#f2668b"/></svg>'
+        },
+        flower: {
+          name: "おはな",
+          svg: '<svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#ff9fb2"><circle cx="24" cy="11" r="7.5"/><circle cx="36" cy="20" r="7.5"/><circle cx="32" cy="33" r="7.5"/><circle cx="16" cy="33" r="7.5"/><circle cx="12" cy="20" r="7.5"/></g><circle cx="24" cy="24" r="6.4" fill="#ffd93c"/></svg>'
+        }
+      };
+      var MARK_KEYS = ["paw", "acorn", "star", "heart", "flower"];
+
+      // ばめん： マークが かくれる ばしょの こうほ（%）
+      var SCENES = [
+        {
+          name: "こうえん",
+          img: "../assets/img-08cdc76f2298.webp",
+          alt: "こうえんで あそぶ とらと ピコと はりまるの え",
+          spots: [
+            [8, 14], [66, 9], [92, 29], [70, 34], [5, 46],
+            [50, 28], [16, 74], [36, 90], [71, 92], [88, 74]
+          ]
+        },
+        {
+          name: "おまつり",
+          img: "../assets/img-ea606cf6e891.webp",
+          alt: "おまつりの やたいと キララと ミルの え",
+          spots: [
+            [87, 11], [11, 19], [50, 21], [73, 26], [6, 56],
+            [47, 46], [90, 49], [8, 73], [48, 71], [93, 86], [28, 92]
+          ]
+        },
+        {
+          name: "ゆきだるま",
+          img: "../assets/img-add12b870d4a.webp",
+          alt: "ゆきだるまを つくる とらの え",
+          spots: [
+            [49, 10], [10, 44], [90, 24], [7, 64], [31, 40],
+            [90, 47], [14, 88], [50, 94], [86, 89], [84, 13], [19, 22]
+          ]
+        }
+      ];
+
+      var stage = document.getElementById("stage");
+      var sceneImg = document.getElementById("sceneImg");
+      var marksLayer = document.getElementById("marks");
+      var fxLayer = document.getElementById("fx");
+      var sceneNameEl = document.getElementById("sceneName");
+      var atoNumEl = document.getElementById("atoNum");
+      var legendEl = document.getElementById("legend");
+      var progressEl = document.getElementById("sceneProgress");
+      var messageEl = document.getElementById("message");
+      var nextBtn = document.getElementById("nextBtn");
+      var clearBanner = document.getElementById("clearBanner");
+      var gameScreen = document.getElementById("gameScreen");
+      var doneScreen = document.getElementById("doneScreen");
+      var confettiBox = document.getElementById("confetti");
+
+      var sceneIndex = 0;
+      var foundInScene = 0;
+      var mistakes = 0;
+      var startTime = 0;
+      var sceneCleared = false;
+      var currentMarks = []; // {key, el, chipEl, found}
+
+      function shuffle(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+
+      function renderProgress() {
+        progressEl.innerHTML = "";
+        SCENES.forEach(function (scene, i) {
+          var pill = document.createElement("div");
+          pill.className = "scene-pill" + (i === sceneIndex ? " now" : "") + (i < sceneIndex ? " done" : "");
+          var label = i < sceneIndex ? "✓ " + scene.name : (i + 1) + ". " + scene.name;
+          pill.innerHTML = '<span class="dot"></span><span></span>';
+          pill.lastChild.textContent = label;
+          progressEl.appendChild(pill);
+        });
+      }
+
+      function loadScene(idx) {
+        sceneIndex = idx;
+        foundInScene = 0;
+        sceneCleared = false;
+        var scene = SCENES[idx];
+
+        sceneNameEl.textContent = scene.name;
+        sceneImg.src = scene.img;
+        sceneImg.alt = scene.alt;
+        stage.classList.remove("swap");
+        void stage.offsetWidth;
+        stage.classList.add("swap");
+
+        // ばしょと マークを シャッフルして 5つ えらぶ
+        var spots = shuffle(scene.spots).slice(0, 5);
+        var keys = shuffle(MARK_KEYS);
+        currentMarks = [];
+
+        marksLayer.innerHTML = "";
+        legendEl.innerHTML = "";
+
+        spots.forEach(function (spot, i) {
+          var key = keys[i];
+          var mark = MARKS[key];
+
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "mark-btn";
+          btn.style.left = spot[0] + "%";
+          btn.style.top = spot[1] + "%";
+          btn.setAttribute("aria-label", mark.name + "の マーク");
+          btn.innerHTML = mark.svg + '<span class="ring"></span>';
+          marksLayer.appendChild(btn);
+
+          var chip = document.createElement("div");
+          chip.className = "legend-chip";
+          chip.innerHTML = mark.svg + '<span class="chip-name"></span>';
+          chip.querySelector(".chip-name").textContent = mark.name;
+          legendEl.appendChild(chip);
+
+          var rec = { key: key, el: btn, chipEl: chip, found: false };
+          currentMarks.push(rec);
+          btn.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            onMarkTap(rec);
+          });
+        });
+
+        clearBanner.hidden = true;
+        nextBtn.hidden = true;
+        messageEl.textContent = "マークを タップして みつけてね";
+        updateAto();
+        renderProgress();
+      }
+
+      function updateAto() {
+        atoNumEl.textContent = String(5 - foundInScene);
+      }
+
+      function onMarkTap(rec) {
+        if (rec.found || sceneCleared) return;
+        rec.found = true;
+        foundInScene++;
+        rec.el.classList.add("found");
+        rec.chipEl.classList.add("found");
+        updateAto();
+        if (foundInScene >= 5) {
+          sceneCleared = true;
+          clearBanner.hidden = false;
+          messageEl.innerHTML = '<span class="good">やったね！ 5つ ぜんぶ みつけたよ</span>';
+          nextBtn.textContent = sceneIndex >= SCENES.length - 1 ? "けっかを みる" : "つぎの ばめんへ";
+          nextBtn.hidden = false;
+        } else {
+          messageEl.innerHTML = '<span class="good">みつけた！</span> あと ' + (5 - foundInScene) + "こ さがしてね";
+        }
+      }
+
+      stage.addEventListener("click", function (ev) {
+        if (sceneCleared) return;
+        var rect = stage.getBoundingClientRect();
+        var x = ((ev.clientX - rect.left) / rect.width) * 100;
+        var y = ((ev.clientY - rect.top) / rect.height) * 100;
+        mistakes++;
+        var xEl = document.createElement("span");
+        xEl.className = "miss-x";
+        xEl.textContent = "✕";
+        xEl.style.left = x + "%";
+        xEl.style.top = y + "%";
+        fxLayer.appendChild(xEl);
+        setTimeout(function () { xEl.remove(); }, 700);
+        messageEl.textContent = "そこには ないみたい。 よく みて さがしてね";
+      });
+
+      nextBtn.addEventListener("click", function () {
+        if (sceneIndex < SCENES.length - 1) {
+          loadScene(sceneIndex + 1);
+        } else {
+          showDone();
+        }
+      });
+
+      function formatTime(ms) {
+        var sec = Math.floor(ms / 1000);
+        var min = Math.floor(sec / 60);
+        var rest = sec % 60;
+        if (min > 0) return min + "ふん " + rest + "びょう";
+        return rest + "びょう";
+      }
+
+      function showDone() {
+        var elapsed = Date.now() - startTime;
+        document.getElementById("resultTime").textContent = formatTime(elapsed);
+        document.getElementById("resultMiss").textContent = mistakes + "かい";
+        gameScreen.style.display = "none";
+        doneScreen.hidden = false;
+        launchConfetti();
+      }
+
+      function launchConfetti() {
+        confettiBox.innerHTML = "";
+        var colors = ["#ef7d2d", "#e5484d", "#ffc93c", "#58b368", "#f2668b", "#5aa9e6"];
+        for (var i = 0; i < 70; i++) {
+          var p = document.createElement("div");
+          p.className = "confetti-piece";
+          var size = 6 + Math.random() * 7;
+          p.style.left = Math.random() * 100 + "vw";
+          p.style.width = size + "px";
+          p.style.height = size * (0.5 + Math.random() * 0.9) + "px";
+          p.style.background = colors[i % colors.length];
+          p.style.animationDuration = 2.4 + Math.random() * 2.2 + "s";
+          p.style.animationDelay = Math.random() * 0.9 + "s";
+          if (Math.random() < 0.35) p.style.borderRadius = "50%";
+          confettiBox.appendChild(p);
+        }
+        setTimeout(function () { confettiBox.innerHTML = ""; }, 6500);
+      }
+
+      function startGame() {
+        mistakes = 0;
+        startTime = Date.now();
+        doneScreen.hidden = true;
+        gameScreen.style.display = "contents";
+        confettiBox.innerHTML = "";
+        loadScene(0);
+      }
+
+      document.getElementById("restartBtn").addEventListener("click", startGame);
+      document.getElementById("againBtn").addEventListener("click", startGame);
+
+      // つぎの えを さきに よみこむ
+      SCENES.forEach(function (s) { var im = new Image(); im.src = s.img; });
+
+      startGame();
+    </script>
+  <a href="../../index.html#asobiba" style="position:fixed;left:10px;top:10px;z-index:9999;background:rgba(255,255,255,.88);color:#7a4a21;font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.18);font-family:inherit">← スライドパズルのホームページへ</a></body>
+</html>
