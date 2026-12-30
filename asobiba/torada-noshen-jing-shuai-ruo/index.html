@@ -127,11 +127,11 @@
       /* ---- board ---- */
       .board {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(4, 1fr);
         gap: 12px;
       }
       @media (min-width: 640px) {
-        .board { grid-template-columns: repeat(5, 1fr); gap: 14px; }
+        .board { grid-template-columns: repeat(4, 1fr); gap: 14px; }
         .lead { font-size: 1.3rem; }
       }
       .card {
@@ -342,7 +342,7 @@
     <main class="wrap">
       <p class="lead">
         おなじキャラを 2まい そろえよう！
-        <small>カードをタップして めくってね。ぜんぶで 5ペア あるよ。</small>
+        <small>カードをタップして めくってね。ぜんぶで 8ペア あるよ。</small>
       </p>
 
       <section class="stats" aria-label="ゲームの記録">
@@ -377,9 +377,12 @@
           <img src="../assets/img-2b5a3a58d7a6.webp" alt="" />
           <img src="../assets/img-3b91d8a0934a.webp" alt="" />
           <img src="../assets/img-329f65a8c2e6.webp" alt="" />
+          <img src="../assets/char-usa-normal.webp" alt="" />
+          <img src="../assets/char-ponta-normal.webp" alt="" />
+          <img src="../assets/char-shirokuro-normal.webp" alt="" />
         </div>
         <h2 id="winTitle">ぜんぶ そろったよ！</h2>
-        <p>おめでとう！ 5ペア 全部 見つけたね。</p>
+        <p>おめでとう！ 8ペア 全部 見つけたね。</p>
         <div class="result">
           <div class="stat">
             <div class="label">てかず</div>
@@ -401,7 +404,10 @@
           { id: "pico",     name: "ピコ",     img: "../assets/img-9c16e574f67a.webp",     tint: "#d8efc0" },
           { id: "harimaru", name: "はりまる", img: "../assets/img-2b5a3a58d7a6.webp", tint: "#f5ddba" },
           { id: "kirara",   name: "キララ",   img: "../assets/img-3b91d8a0934a.webp",   tint: "#ffe3ae" },
-          { id: "miru",     name: "ミル",     img: "../assets/img-329f65a8c2e6.webp",     tint: "#ecd9bd" }
+          { id: "miru",     name: "ミル",     img: "../assets/img-329f65a8c2e6.webp",     tint: "#ecd9bd" },
+          { id: "usa",      name: "うさ",     img: "../assets/char-usa-normal.webp",      tint: "#d3f2e4" },
+          { id: "ponta",    name: "ぽんた",   img: "../assets/char-ponta-normal.webp",    tint: "#e2f2c8" },
+          { id: "shirokuro",name: "しろくろ", img: "../assets/char-shirokuro-normal.webp",tint: "#f6d9d9" }
         ];
         var PAW = '<svg viewBox="0 0 100 92" fill="currentColor" aria-hidden="true">' +
           '<ellipse cx="50" cy="62" rx="21" ry="17"/>' +

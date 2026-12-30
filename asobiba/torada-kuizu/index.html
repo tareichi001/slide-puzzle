@@ -113,7 +113,7 @@
     color:#fff; font-size:13px; font-weight:800;
   }
   .d-tora{background:#F26D0D}.d-piko{background:#3E9BD6}.d-hari{background:#8A6BC1}
-  .d-kira{background:#E58BB1}.d-miru{background:#4CAF7D}
+  .d-kira{background:#E58BB1}.d-miru{background:#4CAF7D}.d-usa{background:#7fd8be}.d-ponta{background:#a8d86e}.d-shiro{background:#e57373}
   .howto{
     margin-top:18px; background:var(--card-soft); border:1.5px dashed var(--line);
     border-radius:14px; padding:14px 16px;
@@ -266,20 +266,23 @@
         <svg class="paw" viewBox="0 0 64 64" fill="currentColor"><ellipse cx="32" cy="42" rx="13" ry="10"/><ellipse cx="13" cy="28" rx="5.5" ry="7" transform="rotate(-18 13 28)"/><ellipse cx="24" cy="19" rx="5.5" ry="7.5" transform="rotate(-6 24 19)"/><ellipse cx="38" cy="18" rx="5.5" ry="7.5" transform="rotate(8 38 18)"/><ellipse cx="50" cy="26" rx="5.5" ry="7" transform="rotate(20 50 26)"/></svg>
       </div>
       <h1 class="title">とら達<span class="accent">クイズ</span></h1>
-      <p class="lead">とら・ピコ・はりまる・キララ・ミルと、<br>「とらのスライドパズル」についてのクイズだよ。<br>きみは ぜんぶ こたえられるかな？</p>
+      <p class="lead">とら達8人と、<br>「とらのスライドパズル」についてのクイズだよ。<br>きみは ぜんぶ こたえられるかな？</p>
       <div class="chars" aria-label="登場キャラクター">
         <span class="char-chip"><span class="char-dot d-tora">と</span>とら</span>
         <span class="char-chip"><span class="char-dot d-piko">ピ</span>ピコ</span>
         <span class="char-chip"><span class="char-dot d-hari">は</span>はりまる</span>
         <span class="char-chip"><span class="char-dot d-kira">キ</span>キララ</span>
         <span class="char-chip"><span class="char-dot d-miru">ミ</span>ミル</span>
+        <span class="char-chip"><span class="char-dot d-usa">う</span>うさ</span>
+        <span class="char-chip"><span class="char-dot d-ponta">ぽ</span>ぽんた</span>
+        <span class="char-chip"><span class="char-dot d-shiro">し</span>しろくろ</span>
       </div>
       <div class="howto">
         <b>あそびかた</b><br>
-        ・ぜんぶで <b>10問</b>、1問ずつ出るよ<br>
+        ・ぜんぶで <b>16問</b>、1問ずつ出るよ<br>
         ・4つの中から 1つ えらんでタップ！<br>
         ・その場で せいかい・ふせいかい が分かるよ<br>
-        ・さいごに 10点満点のスコアが出るよ
+        ・さいごに 16点満点のスコアが出るよ
       </div>
       <button class="btn btn-primary" id="btn-start" type="button">クイズをはじめる</button>
     </div>
@@ -289,7 +292,7 @@
   <section class="screen" id="screen-quiz" aria-live="polite">
     <div class="card">
       <div class="quiz-head">
-        <span class="q-count" id="q-count">だい 1 もん ／ 10</span>
+        <span class="q-count" id="q-count">だい 1 もん ／ 16</span>
         <span class="q-score" id="q-score">せいかい 0</span>
       </div>
       <div class="progress"><div class="progress-fill" id="progress-fill"></div></div>
@@ -339,8 +342,6 @@ var QUESTIONS = [
     ok:"せいかい！ 世話焼きなお姉さんのキララは清掃業をしているんだ。", ng:"キララの仕事は「清掃業」だよ。みんなを見回るお姉さんだね。" },
   { tag:"ミル", q:"ミルが働いているのはどこ？", choices:["もりのきっさてん","本屋","お花屋","学校"], answer:0,
     ok:"せいかい！ ミルは「もりのきっさてん」のマスター代理、しっかり者だね。", ng:"ミルが働いているのは「もりのきっさてん」だよ。マスター代理をしているんだ。" },
-  { tag:"スライドパズル", q:"「とらのスライドパズル」の絵は何枚？", choices:["53枚","30枚","23枚","68枚"], answer:0,
-    ok:"せいかい！ パズルにできる絵はぜんぶで53枚あるんだ。", ng:"絵は「53枚」だよ。たくさんあって選ぶのが楽しいね。" },
   { tag:"スライドパズル", q:"パズルのBGMは何曲？", choices:["30曲","10曲","53曲","5曲"], answer:0,
     ok:"せいかい！ BGMは30曲、シャッフルで流れるんだ。", ng:"BGMは「30曲」だよ。シャッフル再生で毎回ちがう曲が流れるよ。" },
   { tag:"スライドパズル", q:"「むずかしい」は何×何の盤面？", choices:["5×5","3×3","4×4","6×6"], answer:0,
@@ -348,7 +349,21 @@ var QUESTIONS = [
   { tag:"スライドパズル", q:"パズルが完成すると何が出る？", choices:["紙吹雪","花火","とらジャンプ","シャボン玉"], answer:0,
     ok:"せいかい！ 完成すると紙吹雪でお祝いしてくれるんだ。", ng:"完成すると出るのは「紙吹雪」だよ。お祝いの演出だね。" },
   { tag:"ピコとはりまる", q:"ピコにいたずらするのはだれ？", choices:["はりまる","とら","キララ","ミル"], answer:0,
-    ok:"せいかい！ おちゃめなはりまるが、ピコにいたずらするんだ。", ng:"ピコにいたずらするのは「はりまる」だよ。おちゃめだからね。" }
+    ok:"せいかい！ おちゃめなはりまるが、ピコにいたずらするんだ。", ng:"ピコにいたずらするのは「はりまる」だよ。おちゃめだからね。" },
+  { tag:"うさ", q:"うさの話し方の特ちょうはなに？", choices:["語尾に「うさ」を付ける","語尾に「だよ」を付ける","ひらがなだけで話す","一人称が「おいら」"], answer:0,
+    ok:"せいかい！ かわいいけど毒舌なうさは、語尾に「うさ」を付けるんだ。", ng:"うさは語尾に「うさ」を付けるんだよ。" },
+  { tag:"ぽんた", q:"ぽんたはどんな性格？", choices:["陽気な大食いで分け合う食いしん坊","おくびょうでビクビクしている","世話焼きなお姉さん気質","しっかり者のエリート"], answer:0,
+    ok:"せいかい！ ぽんたは陽気な大食いで、みんなと分け合う食いしん坊だね。", ng:"ぽんたは陽気な大食いで、分け合う食いしん坊だよ。" },
+  { tag:"しろくろ", q:"しろくろの特ちょうはなに？", choices:["力持ちで優しい","おちゃめないたずら好き","清掃業をしている","もりのきっさてんで働いている"], answer:0,
+    ok:"せいかい！ しろくろは力持ちで優しいんだ。", ng:"しろくろは力持ちで優しいんだよ。" },
+  { tag:"うさ", q:"うさはどんな性格？", choices:["かわいいけど毒舌で、根は優しい","おくびょうでビクビクしている","陽気な大食い","しっかり者のエリート"], answer:0,
+    ok:"せいかい！ うさはかわいいけど毒舌。はっきり言うけど、根は優しいんだ。", ng:"うさはかわいいけど毒舌で、根は優しいんだよ。" },
+  { tag:"ぽんた", q:"ぽんたの一人称はなに？", choices:["おれ","ボク","わたし","私"], answer:0,
+    ok:"せいかい！ 陽気なぽんたは「おれ」だね。", ng:"ぽんたの一人称は「おれ」だよ。" },
+  { tag:"しろくろ", q:"しろくろの一人称はなに？", choices:["わたし","おれ","とら","おいら"], answer:0,
+    ok:"せいかい！ 力持ちで優しいしろくろは「わたし」だね。", ng:"しろくろの一人称は「わたし」だよ。" },
+  { tag:"ぽんた", q:"食いしん坊のぽんたが大好きなことはなに？", choices:["みんなとおやつを分け合って食べること","一人で全部食べること","おやつを隠しておくこと","食べずに我慢すること"], answer:0,
+    ok:"せいかい！ ぽんたは大食いだけど、みんなと分け合って食べるのが大好きなんだ。", ng:"ぽんたは、みんなとおやつを分け合って食べるのが大好きなんだよ。" }
 ];
 
 var state = { order:[], current:0, score:0, answered:false, results:[] };
@@ -408,7 +423,7 @@ function renderQuestion(){
   var item = entry.item;
   var n = state.current + 1;
 
-  el.qCount.textContent = 'だい ' + n + ' もん ／ 10';
+  el.qCount.textContent = 'だい ' + n + ' もん ／ ' + QUESTIONS.length;
   el.qScore.textContent = 'せいかい ' + state.score;
   el.fill.style.width = ((state.current) / QUESTIONS.length * 100) + '%';
   el.tag.textContent = item.tag;
@@ -501,9 +516,9 @@ function nextQuestion(){
 }
 
 function resultMessage(score){
-  if (score === 10) return { msg:'🎉 満点！ とら達マスターだね！', sub:'ぜんぶ せいかい！ とら達のことも、スライドパズルのことも、ばっちり分かっているね。すごい！' };
-  if (score >= 8) return { msg:'すごい！ あと少しで満点だね！', sub:'とら達のことを よく知っているね。まちがえた所を こたえあわせで見てみよう。' };
-  if (score >= 5) return { msg:'よくがんばったね！', sub:'半分以上 せいかい！ こたえあわせを見て、もういちど挑戦すると満点に近づけるよ。' };
+  if (score === QUESTIONS.length) return { msg:'🎉 満点！ とら達マスターだね！', sub:'ぜんぶ せいかい！ とら達のことも、スライドパズルのことも、ばっちり分かっているね。すごい！' };
+  if (score >= 12) return { msg:'すごい！ あと少しで満点だね！', sub:'とら達のことを よく知っているね。まちがえた所を こたえあわせで見てみよう。' };
+  if (score >= 8) return { msg:'よくがんばったね！', sub:'半分以上 せいかい！ こたえあわせを見て、もういちど挑戦すると満点に近づけるよ。' };
   if (score >= 1) return { msg:'おつかれさま！', sub:'とら達のことを これから覚えていこう。こたえあわせを見て、もういちど遊んでみてね。' };
   return { msg:'おつかれさま！', sub:'大丈夫、はじめはみんな そんなもの。こたえあわせを見て、もういちど挑戦してみよう！' };
 }
